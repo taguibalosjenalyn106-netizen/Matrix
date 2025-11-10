@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Matrix Calculator (3x3)</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      padding: 20px;
+      text-align: center;
+    }
+
+    h1 {
+      color: #4a90e2;
+    }
+
+    .matrix-container {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      margin: 20px 0;
+      flex-wrap: wrap;
+    }
+
+    .matrix {
+      display: grid;
+      grid-template-columns: repeat(3, 60px);
+      gap: 10px;
+    }
+
+    input[type="number"] {
+      width: 60px;
+      height: 40px;
+      text-align: center;
+      font-size: 16px;
+    }
+
+    .controls {
+      margin: 20px 0;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      background-color: #4a90e2;
+      color: white;
+      border: none;
+      border-radius: 5px;
+    }
+
+    .scalar-input {
+      margin: 10px 0;
+    }
+
+    .result {
+      margin-top: 20px;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 60px);
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .result-grid div {
+      background-color: #fff;
+      border: 1px solid #ccc;
+      padding: 10px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Matrix Calculator </h1>
+
+  <div class="matrix-container">
+    <div>
+      <h3>Matrix A</h3>
+      <div class="matrix">
+        <input type="number" id="a00" />
+        <input type="number" id="a01" />
+        <input type="number" id="a02" />
+        <input type="number" id="a10" />
+        <input type="number" id="a11" />
+        <input type="number" id="a12" />
+        <input type="number" id="a20" />
+        <input type="number" id="a21" />
+        <input type="number" id="a22" />
+      </div>
+    </div>
+
+    <div>
+      <h3>Matrix B</h3>
+      <div class="matrix">
+        <input type="number" id="b00" />
+        <input type="number" id="b01" />
+        <input type="number" id="b02" />
+        <input type="number" id="b10" />
+        <input type="number" id="b11" />
+        <input type="number" id="b12" />
+        <input type="number" id="b20" />
+        <input type="number" id="b21" />
+        <input type="number" id="b22" />
+      </div>
+    </div>
+  </div>
+
+  <div class="scalar-input">
+    <label for="scalarA">Scalar A:</label>
+    <input type="number" id="scalarA" value="1" />
+    <label for="scalarB">Scalar B:</label>
+    <input type="number" id="scalarB" value="1" />
+  </div>
+
+  <div class="controls">
+    <button onclick="calculate('add')">Add</button>
+    <button onclick="calculate('subtract')">Subtract</button>
+    <button onclick="calculate('multiply')">Multiply</button>
+    <button onclick="calculate('scalarA')">Scalar × A</button>
+    <button onclick="calculate('scalarB')">Scalar × B</button>
+    <button onclick="calculate('transposeA')">Transpose A</button>
+    <button onclick="calculate('transposeB')">Transpose B</button>
+  </div>
+
+  <div class="result">
+    <h3>Result</h3>
+    <div class="result-grid" id="resultGrid">
+      <div id="r00">0</div><div id="r01">0</div><div id="r02">0</div>
+      <div id="r10">0</div><div id="r11">0</div><div id="r12">0</div>
+      <div id="r20">0</div><div id="r21">0</div><div id="r22">0</div>
+    </div>
+  </div>
+  <p id="errorMsg" style="color:red; font-weight:bold; margin-top:50px;"></p>
+
+  <script>
+    function getMatrix(prefix) {
+      const M = [];
+      for (let i = 0; i < 3; i++) {
+        M[i] = [];
+        for (let j = 0; j < 3; j++) {
+          const val = document.getElementById(prefix + i + j).value;
+          M[i][j] = val === "" ? null : parseFloat(val);
+        }
+      }
+      return M;
+    }
+  
+    function detectMatrixSize(M) {
+      let rows = 0, cols = 0;
+      for (let i = 0; i < 3; i++) {
+        const rowVals = M[i].filter(v => v !== null);
+        if (rowVals.length > 0) rows++;
+        if (rowVals.length > cols) cols = rowVals.length;
+      }
+      return { rows, cols };
+    }
+  
+    function calculate(operation) {
+      const A = getMatrix("a");
+      const B = getMatrix("b");
+      const scalarA = parseFloat(document.getElementById("scalarA").value) || 1;
+      const scalarB = parseFloat(document.getElementById("scalarB").value) || 1;
+      let R = Array.from({ length: 3 }, () => Array(3).fill(0));
+  
+      // Detect matrix sizes
+      const sizeA = detectMatrixSize(A);
+      const sizeB = detectMatrixSize(B);
+  
+      // Error message element
+      const errorMsg = document.getElementById("errorMsg");
+      errorMsg.textContent = "";
+  
+      // === Dimension Validation ===
+      if (operation === "add" || operation === "subtract") {
+        if (sizeA.rows != sizeB.rows || sizeA.cols !== sizeB.cols) {
+          errorMsg.textContent = `❌ Invalid dimensions: For addition/subtraction, both matrices must be the same size. 
+          (A is ${sizeA.rows}x${sizeA.cols}, B is ${sizeB.rows}x${sizeB.cols})`;
+          clearResult();
+          return;
+        }
+      }
+  
+      if (operation === "multiply") {
+        if (sizeA.cols !== sizeB.rows) {
+          errorMsg.textContent = `❌ Invalid dimensions: For multiplication, the number of columns in A must equal the number of rows in B. 
+          (A is ${sizeA.rows}x${sizeA.cols}, B is ${sizeB.rows}x${sizeB.cols})`;
+          clearResult();
+          return;
+        }
+      }
+  
+      // === Operations ===
+      switch (operation) {
+        case "add":
+          for (let i = 0; i < sizeA.rows; i++)
+            for (let j = 0; j < sizeA.cols; j++)
+              R[i][j] = (A[i][j] || 0) + (B[i][j] || 0);
+          break;
+  
+        case "subtract":
+          for (let i = 0; i < sizeA.rows; i++)
+            for (let j = 0; j < sizeA.cols; j++)
+              R[i][j] = (A[i][j] || 0) - (B[i][j] || 0);
+          break;
+  
+        case "multiply":
+          for (let i = 0; i < sizeA.rows; i++)
+            for (let j = 0; j < sizeB.cols; j++)
+              for (let k = 0; k < sizeA.cols; k++)
+                R[i][j] += (A[i][k] || 0) * (B[k][j] || 0);
+          break;
+  
+        case "scalarA":
+          for (let i = 0; i < 3; i++)
+            for (let j = 0; j < 3; j++)
+              R[i][j] = (A[i][j] || 0) * scalarA;
+          break;
+  
+        case "scalarB":
+          for (let i = 0; i < 3; i++)
+            for (let j = 0; j < 3; j++)
+              R[i][j] = (B[i][j] || 0) * scalarB;
+          break;
+  
+        case "transposeA":
+          for (let i = 0; i < 3; i++)
+            for (let j = 0; j < 3; j++)
+              R[i][j] = A[j][i] || 0;
+          break;
+  
+        case "transposeB":
+          for (let i = 0; i < 3; i++)
+            for (let j = 0; j < 3; j++)
+              R[i][j] = B[j][i] || 0;
+          break;
+      }
+  
+      // === Display Result ===
+      for (let i = 0; i < 3; i++)
+        for (let j = 0; j < 3; j++)
+          document.getElementById("r" + i + j).textContent = R[i][j] || 0;
+    }
+  
+    function clearResult() {
+      for (let i = 0; i < 3; i++)
+        for (let j = 0; j < 3; j++)
+          document.getElementById("r" + i + j).textContent = "—";
+    }
+  </script>
+  
+  
+
+</body>
+</html>
